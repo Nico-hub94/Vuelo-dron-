@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel de vuelo Atom 2</title>
+<style>
+:root{color-scheme:dark;--bg:#070b16;--card:#111a2e;--line:#ffffff17;--txt:#eef4ff;--mut:#8fa3c4;--ok:#34d399;--warn:#fbbf24;--no:#fb5c6c;--acc:#5ab2ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;color:var(--txt);font:15px/1.5 system-ui,-apple-system,Roboto,sans-serif;background:radial-gradient(900px 500px at 10% -5%,#1d3a6e88,transparent),radial-gradient(700px 500px at 100% 30%,#4a1d6e55,transparent),var(--bg) fixed;font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:0 auto;padding:0 12px 100px}
+header{position:sticky;top:0;z-index:5;padding:14px 18px 16px;border-radius:0 0 26px 26px;background:linear-gradient(135deg,#1d2b4a,#111a2e);box-shadow:0 10px 30px #0008}
+header.ok{background:linear-gradient(135deg,#0f9f6e,#065f55)}header.warn{background:linear-gradient(135deg,#d98a04,#8a4b08)}header.no{background:linear-gradient(135deg,#e23b55,#7f1d3f)}
+header .in{max-width:724px;margin:0 auto}header .brand{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
+header h1{margin:2px 0 0;font-size:26px;line-height:1.2}header p{margin:6px 0 0;font-size:13px;max-height:16vh;overflow:auto;opacity:.95}
+.card{background:linear-gradient(160deg,#16223bee,#0f172aee);border:1px solid var(--line);border-radius:22px;padding:18px 16px;margin-top:14px;box-shadow:0 8px 24px #0005;scroll-margin-top:64px}
+h2{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:16px;font-weight:700}
+h2 i{font-style:normal;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#5ab2ff22}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.tile{position:relative;overflow:hidden;background:#ffffff0a;border:1px solid var(--line);border-radius:16px;padding:11px 12px}
+.tile.ok{background:linear-gradient(160deg,#34d39924,#ffffff08);border-color:#34d39955}.tile.warn{background:linear-gradient(160deg,#fbbf2430,#ffffff08);border-color:#fbbf2466}.tile.no{background:linear-gradient(160deg,#fb5c6c33,#ffffff08);border-color:#fb5c6c77}
+.tile small{display:block;color:var(--mut);font-size:12px}.tile b{display:block;font-size:22px;line-height:1.3}
+button,input{font:inherit;border-radius:14px;border:1px solid var(--line);background:#0a1120;color:var(--txt);padding:11px 14px}
+button{background:linear-gradient(135deg,#5ab2ff,#7c8cff);color:#04122b;border:0;font-weight:700;cursor:pointer}
+button.alt{background:#ffffff12;color:var(--txt);border:1px solid var(--line)}button.on{background:var(--ok);color:#042417}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}.row input{flex:3;min-width:150px}
+#compass{display:block;margin:6px auto;width:100%;max-width:340px}
+#live{text-align:center;font-size:30px;font-weight:800;line-height:1.2}#live small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.chips button{padding:8px 2px;font-size:13px}
+#turn{text-align:center;font-weight:700;margin:10px 0}
+input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--ok)}input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;margin-right:8px;accent-color:var(--ok)}
+#arc{display:block;width:100%;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}#hoursBox{max-height:360px;overflow:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}.dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}.dot.no{background:var(--no);box-shadow:0 0 8px var(--no)}
+a{color:var(--acc)}.mut{color:var(--mut);font-size:13px}ul{padding-left:18px;margin:6px 0}li{margin:5px 0}label{display:block;margin:9px 0}
+nav{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:10px;width:min(94%,500px);display:flex;justify-content:space-around;background:#111a2ef2;border:1px solid var(--line);border-radius:22px;padding:7px;box-shadow:0 8px 30px #000a}
+nav a{color:var(--txt);text-decoration:none;text-align:center;font-size:11px;line-height:1.3;flex:1}nav a span{display:block;font-size:20px}
+header{position:fixed;left:0;right:0;top:0}body{padding-top:var(--hh,120px)}header.mini{padding:8px 18px 10px;border-radius:0 0 18px 18px}header.mini .brand,header.mini p{display:none}header.mini h1{font-size:19px;text-align:center}
+</style>
+</head>
+<body>
+<header id="head"><div class="in"><div class="brand">Potensic Atom 2 · Panel de vuelo</div><h1 id="verdict">Cargando datos…</h1><p id="reasons">Esperando el pronóstico.</p></div></header>
+<main>
+<section class="card">
+  <h2><i>📍</i>Ubicación</h2>
+  <div id="place">San Ignacio Guazú, Misiones</div>
+  <div class="row"><button id="gps">Usar mi GPS</button><button id="reload">Actualizar</button></div>
+  <div class="row"><input id="coords" placeholder="lat, lon  (ej: -26.8867, -57.0283)"><button id="setc">Ir</button></div>
+  <div class="mut" id="status"></div>
+  <p class="mut" id="diag"></p>
+</section>
+<section class="card" id="s-wind"><h2><i>💨</i>Viento</h2><div class="grid" id="wind"></div></section>
+<section class="card"><h2><i>⛅</i>Clima y cielo</h2><div class="grid" id="wx"></div></section>
+<section class="card" id="s-compass">
+  <h2><i>🧭</i>Brújula de vuelo</h2>
+  <div id="live"></div>
+  <svg id="compass" viewBox="0 0 300 300" role="img" aria-label="Brújula con viento, sol y rumbo"></svg>
+  <div class="row"><button id="sensor">📱 Activar brújula del celular</button></div>
+  <p class="mut" id="smsg">Sin activar: el norte queda arriba. Activala y sostené el celular plano, con la parte de arriba apuntando hacia adelante.</p>
+  <div class="chips" id="chips"><button class="alt on" data-t="wind">💨 Viento</button><button class="alt" data-t="rise">🌅 Sale</button><button class="alt" data-t="set">🌇 Se pone</button><button class="alt" data-t="sun">☀️ Sol ya</button></div>
+  <p id="turn"></p>
+  <p class="mut">🔵 de dónde sopla el viento · 🟠 amanecer · 🟣 atardecer · 🟡 sol ahora · 🟢 tu rumbo</p>
+  <p id="advice"></p>
+  <label>Tu rumbo previsto: <b id="hdgTxt"></b><input type="range" id="hdg" min="0" max="359" value="0"></label>
+  <div class="row"><button class="alt" id="lock">Usar hacia donde apunto como rumbo</button></div>
+  <p id="comp" class="mut"></p>
+  <label class="mut">Declinación magnética (°, oeste negativo): <input id="decl" type="number" step="0.1" value="-15.4" style="width:100px"></label>
+  <p class="mut">-15,4° corresponde a San Ignacio en 2026 (modelo WMM2025). Cambiala si volás lejos. La brújula del celular se desvía cerca de metales, imanes o la moto; si se ve rara, movelo haciendo un 8.</p>
+</section>
+<section class="card" id="s-sun"><h2><i>🌅</i>Sol y luz</h2><div class="grid" id="sun"></div><svg id="arc" viewBox="0 0 300 130" style="max-width:100%"></svg><p class="mut">La curva muestra la altura del sol durante hoy; el punto es su posición ahora y las franjas marcan la hora dorada.</p></section>
+<section class="card"><h2><i>🧲</i>Índice Kp</h2><div class="grid" id="kp"></div><p class="mut">Kp alto puede degradar el GPS y la brújula. 0–3 normal, 4 precaución, 5 o más tormenta.</p></section>
+<section class="card" id="s-hours"><h2><i>🕒</i>Próximas 24 horas</h2><div class="scroll" id="hoursBox"><table id="hours"></table></div><p class="mut">Semáforo por hora según viento, ráfagas, lluvia, temperatura, visibilidad y luz de día. No incluye Kp ni normativa.</p></section>
+<section class="card">
+  <h2><i>✅</i>Antes de despegar</h2>
+  <label><input type="checkbox"> Hélices sanas y brazos bien abiertos</label>
+  <label><input type="checkbox"> Baterías del dron y control cargadas</label>
+  <label><input type="checkbox"> Protector de gimbal retirado, microSD puesta</label>
+  <label><input type="checkbox"> GPS fijado y punto de retorno registrado</label>
+  <label><input type="checkbox"> Altura de retorno (RTH) por encima de árboles y antenas</label>
+  <label><input type="checkbox"> Despegue despejado, sin cables ni gente cerca</label>
+  <p class="mut">Consejo: volvé con 30 % de batería como mínimo, más si el regreso es contra el viento.</p>
+</section>
+<section class="card">
+  <h2><i>📜</i>Reglas en Paraguay (DINAC R 1103)</h2>
+  <ul>
+    <li>Solo de día y con buena visibilidad; la nocturna requiere autorización especial.</li>
+    <li>Mantené el dron siempre a la vista.</li>
+    <li>En ciudades, aglomeraciones y zonas de aproximación de aeródromos se necesita autorización de DINAC.</li>
+    <li>Uso recreativo: al menos 30 m horizontales y 10 m verticales de personas ajenas. El reglamento también fija 50 m respecto de edificios, vehículos y personas en otras operaciones: usá 50 m para ir seguro.</li>
+    <li>No volar a menos de 100 m de espectáculos o concentraciones.</li>
+    <li>El reglamento contempla registro y seguro; confirmá con DINAC qué te corresponde.</li>
+    <li>Altura: no superes 120 m (referencia del fabricante).</li>
+  </ul>
+  <p class="mut">Resumen orientativo de una traducción no oficial de la norma de 2017. En 2026 se presentó en Diputados un proyecto de ley sobre drones: verificá la regla vigente.</p>
+</section>
+<section class="card" id="s-poi"><h2><i>🗺️</i>Puntos de interés y aeródromos</h2><div class="scroll"><table id="poi"></table></div>
+  <div class="row"><button id="osm">Buscar lugares a 20 km (OpenStreetMap)</button></div><div id="osmOut" class="mut"></div>
+  <p class="mut">Distancias en línea recta y coordenadas aproximadas (centro del pueblo). Que un lugar figure aquí no significa que se pueda volar: en sitios históricos y museos pedí permiso.</p></section>
+<p class="mut">Datos: <a href="https://open-meteo.com/">Open-Meteo</a> (pronóstico modelado, no medición en tu punto) y <a href="https://www.swpc.noaa.gov/">NOAA SWPC</a> (Kp). Sol calculado en el dispositivo. La decisión final es del piloto.</p>
+</main>
+<nav><a href="#head" onclick="scrollTo(0,0);return false"><span>🚦</span>Estado</a><a href="#s-wind"><span>💨</span>Viento</a><a href="#s-compass"><span>🧭</span>Brújula</a><a href="#s-sun"><span>🌅</span>Sol</a><a href="#s-hours"><span>🕒</span>Horas</a><a href="#s-poi"><span>🗺️</span>Lugares</a></nav>
+<script>
+const $=id=>document.getElementById(id), R=Math.PI/180;
+const SECURE=location.protocol==="https:";
+let loc={lat:-26.8867,lon:-57.0283,name:"San Ignacio Guazú, Misiones"}, wx=null, kpNow=null, kpMax=null, kpTime=0, off=-new Date().getTimezoneOffset()*60, seq=0;
+const store={get(){try{return JSON.parse(localStorage.getItem("atom2loc"))}catch(e){return null}},set(v){try{localStorage.setItem("atom2loc",JSON.stringify(v))}catch(e){}}};
+const RANK={ok:0,warn:1,no:2};
+const worst=a=>a.reduce((m,x)=>RANK[x]>RANK[m]?x:m,"ok");
+const dirs=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSO","SO","OSO","O","ONO","NO","NNO"];
+const card=d=>dirs[Math.round((((d%360)+360)%360)/22.5)%16];
+const n=(v,u="",d=0)=>v==null||isNaN(v)?"s/d":v.toFixed(d)+u;
+const tile=(l,v,s="",c="")=>`<div class="tile ${c}"><small>${l}</small><b>${v}</b><small>${s}</small></div>`;
+const hm=ms=>ms==null?"—":new Date(ms+off*1000).toISOString().slice(11,16);
+
+/* ---- posición solar ---- */
+function sunPos(ms,lat,lon){
+  const d=ms/86400000-10957.5;
+  const g=(357.529+0.98560028*d)*R, q=280.459+0.98564736*d;
+  const L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*R, e=(23.439-0.00000036*d)*R;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)), dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const gmst=(18.697374558+24.06570982441908*d)%24;
+  const H=(gmst*15+lon)*R-ra, p=lat*R;
+  const el=Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(p)-Math.tan(dec)*Math.cos(p));
+  return {el:el/R,az:(az/R+180+360)%360};
+}
+function sunDay(now){
+  const start=Math.floor((now+off*1000)/86400000)*86400000-off*1000, s=[];
+  for(let m=0;m<=1440;m++) s.push({t:start+m*60000,...sunPos(start+m*60000,loc.lat,loc.lon)});
+  const cross=(h,up)=>{for(let i=1;i<s.length;i++){const a=s[i-1].el,b=s[i].el;if(up?(a<h&&b>=h):(a>=h&&b<h))return s[i].t}return null};
+  return {s,dawn:cross(-6,true),amG0:cross(-4,true),rise:cross(-0.833,true),amG1:cross(6,true),
+    pmG0:cross(6,false),set:cross(-0.833,false),pmG1:cross(-4,false),dusk:cross(-6,false),
+    noon:s.reduce((m,x)=>x.el>m.el?x:m)};
+}
+
+/* ---- evaluación ---- */
+function rate(d){
+  const out=[], add=(lvl,msg)=>out.push({lvl,msg});
+  if([d.gust,d.wind,d.temp].some(v=>v==null)) add("warn","faltan datos de viento o temperatura");
+  const top=Math.max(d.wind??0,d.wind80??0,d.wind120??0);
+  if(d.gust>32) add("no",`ráfagas de ${n(d.gust)} km/h`); else if(d.gust>24) add("warn",`ráfagas de ${n(d.gust)} km/h`);
+  if(top>30) add("no",`viento de hasta ${n(top)} km/h (superficie o altura)`); else if(top>20) add("warn",`viento de hasta ${n(top)} km/h (superficie o altura)`);
+  if(d.rain>0||d.code>=51) add("no","lluvia, llovizna o tormenta"); else if(d.pop>=50) add("warn",`probabilidad de lluvia ${n(d.pop)} %`);
+  if(d.code===45||d.code===48) add("no","niebla");
+  if(d.temp!=null&&(d.temp<0||d.temp>40)) add("no",`temperatura ${n(d.temp)} °C fuera de 0–40 °C`); else if(d.temp>35) add("warn",`calor de ${n(d.temp)} °C: cuidá batería y celular`);
+  if(d.vis!=null&&d.vis<3000) add("no","visibilidad menor a 3 km"); else if(d.vis<5000) add("warn","visibilidad reducida");
+  if(d.temp!=null&&d.dew!=null&&d.temp-d.dew<2) add("warn","aire casi saturado: riesgo de condensación o neblina");
+  if(d.el<-0.833) add("no","es de noche"); else if(d.el<3) add("warn","sol muy bajo: poca luz");
+  return out;
+}
+const kpLvl=k=>k==null?"warn":k>=5?"no":k>=4?"warn":"ok";
+
+function hourData(i){
+  const h=wx.hourly, t=h.time[i]*1000;
+  return {t,gust:h.wind_gusts_10m[i],wind:h.wind_speed_10m[i],wind80:h.wind_speed_80m[i],wind120:h.wind_speed_120m[i],dir:h.wind_direction_10m[i],
+    rain:h.precipitation[i],pop:h.precipitation_probability[i],code:h.weather_code[i],temp:h.temperature_2m[i],dew:h.dew_point_2m[i],
+    vis:h.visibility[i],cloud:h.cloud_cover[i],el:sunPos(t,loc.lat,loc.lon).el};
+}
+function nowData(){
+  const c=wx.current, now=Date.now(); let i=0;
+  while(i<wx.hourly.time.length-1&&wx.hourly.time[i+1]*1000<=now) i++;
+  const h=hourData(i);
+  return {...h,i,gust:c.wind_gusts_10m,wind:c.wind_speed_10m,dir:c.wind_direction_10m,rain:c.precipitation,code:c.weather_code,
+    temp:c.temperature_2m,dew:c.dew_point_2m,cloud:c.cloud_cover,hum:c.relative_humidity_2m,feel:c.apparent_temperature,
+    el:sunPos(now,loc.lat,loc.lon).el};
+}
+function sky(code,c){
+  if(code>=95)return"Tormenta";if(code>=80)return"Chaparrones";if(code>=71&&code<=77)return"Nieve";if(code>=61)return"Lluvia";if(code>=51)return"Llovizna";
+  if(code===45||code===48)return"Niebla";return c<12?"Despejado":c<38?"Mayormente despejado":c<70?"Parcialmente nublado":c<88?"Mayormente nublado":"Cubierto";
+}
+
+/* ---- dibujo ---- */
+function header(){
+  const h=$("head"), mini=h.classList.contains("mini")?" mini":"";
+  if(!wx){h.className="warn"+mini;$("verdict").textContent="⚠️ Sin datos: no se puede evaluar";$("reasons").textContent="Revisá la conexión y tocá Actualizar.";return}
+  if(Date.now()-wx.at>30*60000){h.className="warn"+mini;$("verdict").textContent="⚠️ Datos viejos";$("reasons").textContent="Tocá Actualizar antes de decidir.";return}
+  const d=nowData(), r=rate(d);
+  if(kpNow==null) r.push({lvl:"warn",msg:"sin dato de Kp"}); else {const k=Math.max(kpNow,kpMax??0); if(k>=4) r.push({lvl:kpLvl(k),msg:`Kp ${k.toFixed(1)}`})}
+  const near=PLACES.filter(p=>p.air&&km(p)<5);
+  if(near.length) r.push({lvl:"no",msg:`aeródromo a menos de 5 km (${near[0].n}): pedí autorización`});
+  const lvl=worst(r.map(x=>x.lvl)); h.className=lvl+mini;
+  $("verdict").textContent={ok:"✅ APTO para volar",warn:"⚠️ PRECAUCIÓN",no:"⛔ NO volar"}[lvl];
+  $("reasons").textContent=(r.length?r.sort((a,b)=>RANK[b.lvl]-RANK[a.lvl]).map(x=>x.msg).join(" · "):"Viento, clima, luz y Kp dentro de márgenes.")+" · Confirmá permisos de la zona.";
+}
+let phone=null, target="wind", lastEvt=0, listening=false;
+const norm=a=>((a%360)+360)%360, diff=(a,b)=>norm(a-b+180)-180;
+const pt=(a,r)=>[150+r*Math.sin(a*R),150-r*Math.cos(a*R)];
+function targets(){
+  const d=wx?nowData():null, day=sunDay(Date.now()), p=sunPos(Date.now(),loc.lat,loc.lon), az=t=>t?sunPos(t,loc.lat,loc.lon).az:null;
+  return {d,wind:d?.dir??null,rise:az(day.rise),set:az(day.set),sun:p.el>-0.833?p.az:null,day};
+}
+function compass(){
+  const hd=+$("hdg").value, t=targets(), d=t.d;
+  let g=`<defs><radialGradient id="dial"><stop offset="55%" stop-color="#0b1326"/><stop offset="100%" stop-color="#1b2c50"/></radialGradient></defs><circle cx="150" cy="150" r="136" fill="url(#dial)" stroke="#5ab2ff55" stroke-width="2"/><g id="rose">`;
+  for(let a=0;a<360;a+=10){const[x1,y1]=pt(a,134),[x2,y2]=pt(a,a%30?128:122);g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8fa3c4" stroke-width="${a%30?1:2}"/>`}
+  const text=(a,r,s,size,col)=>{const[x,y]=pt(a,r);return`<text class="up" data-x="${x}" data-y="${y}" x="${x}" y="${y}" fill="${col}" font-size="${size}" font-weight="700" text-anchor="middle" dominant-baseline="central">${s}</text>`};
+  [["N",0],["E",90],["S",180],["O",270]].forEach(([s,a])=>g+=text(a,108,s,18,a?"#eef4ff":"#fb5c6c"));
+  const line=(a,r,c,w,dash="")=>{const[x,y]=pt(a,r);return`<line x1="150" y1="150" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}" stroke-linecap="round"/>`};
+  const mark=(a,r,c,ic)=>{if(a==null)return"";const[x,y]=pt(a,r);return`<circle cx="${x}" cy="${y}" r="14" fill="${c}"/>`+text(a,r,ic,15,"#fff")};
+  if(t.rise!=null)g+=line(t.rise,80,"#fb923c",3,"2 6")+mark(t.rise,84,"#c2560c","🌅");
+  if(t.set!=null)g+=line(t.set,80,"#c084fc",3,"2 6")+mark(t.set,84,"#7e3fc0","🌇");
+  g+=line(hd,70,"#34d399",6);
+  if(t.sun!=null)g+=mark(t.sun,56,"#fbbf24","☀️");
+  if(t.wind!=null){const[x,y]=pt(t.wind,134);g+=line(t.wind,122,"#5ab2ff",3,"7 6")+`<g transform="translate(${x} ${y}) rotate(${t.wind+180})"><path d="M0 -20L14 12L0 5L-14 12Z" fill="#5ab2ff" stroke="#fff" stroke-width="1.5"/></g>`}
+  g+=`</g><circle cx="150" cy="150" r="8" fill="#eef4ff"/><path d="M150 2L161 22H139Z" fill="#fff"/>`;
+  $("compass").innerHTML=g;
+  $("hdgTxt").textContent=`${hd}° (${card(hd)})`;
+  turn();
+  if(!d||d.dir==null||d.wind==null){$("advice").textContent="Sin datos de viento.";$("comp").textContent="";return}
+  $("advice").innerHTML=`El viento viene del <b>${card(d.dir)} (${n(d.dir)}°)</b> a ${n(d.wind)} km/h. Salí <b>hacia el ${card(d.dir)}</b> (contra el viento) y volvé a favor, hacia el ${card(d.dir+180)}.`;
+  const w=d.wind120??d.wind80??d.wind, wd=wx.hourly.wind_direction_120m[d.i]??d.dir, a=(wd-hd)*R, head=w*Math.cos(a), cr=Math.abs(w*Math.sin(a));
+  $("comp").innerHTML=`Con ese rumbo, a unos 120 m: ${head>=0?"viento de frente":"viento de cola"} ${n(Math.abs(head))} km/h y cruzado ${n(cr)} km/h.${head<-10?" <b>Ojo: el regreso será contra el viento.</b>":""}`;
+}
+function turn(){
+  const rot=phone??0, rose=$("compass").querySelector("#rose"); if(!rose)return;
+  rose.setAttribute("transform",`rotate(${-rot} 150 150)`);
+  rose.querySelectorAll(".up").forEach(e=>e.setAttribute("transform",`rotate(${rot} ${e.dataset.x} ${e.dataset.y})`));
+  $("live").innerHTML=phone==null?"N arriba<small>brújula fija</small>":`${Math.round(phone)%360}° ${card(phone)}<small>hacia donde apunta tu celular</small>`;
+  const t=targets(), a=t[target], name={wind:"el origen del viento",rise:"donde sale el sol",set:"donde se pone el sol",sun:"el sol ahora"}[target];
+  if(a==null){$("turn").textContent=target==="sun"?"El sol está bajo el horizonte.":"Sin dato.";return}
+  const extra=target==="rise"?` · sale a las ${hm(t.day.rise)}`:target==="set"?` · se pone a las ${hm(t.day.set)}`:"";
+  let s=`${name[0].toUpperCase()+name.slice(1)}: ${Math.round(a)}° (${card(a)})${extra}`;
+  if(phone!=null){const x=Math.round(diff(a,phone));s+="<br>"+(Math.abs(x)<=6?`🎯 Estás apuntando hacia ${name}`:`Girá ${Math.abs(x)}° a la ${x>0?"derecha ➡️":"⬅️ izquierda"}`)}
+  $("turn").innerHTML=s;
+}
+/* ---- brújula del celular ---- */
+let drawQueued=false;
+function onOrient(e){
+  let h=null;
+  if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;
+  else if(e.absolute&&e.alpha!=null)h=360-e.alpha;
+  if(h==null)return;
+  h=norm(h+(screen.orientation?.angle??window.orientation??0)+(parseFloat($("decl").value)||0));
+  phone=phone==null?h:norm(phone+diff(h,phone)*0.2);
+  if(!lastEvt){$("smsg").textContent="Brújula activa. Sostené el celular plano. Para verificarla, compará con un punto conocido.";$("sensor").textContent="📱 Brújula activa (tocá para apagar)";$("sensor").className="on"}
+  lastEvt=Date.now();
+  if(!drawQueued){drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;turn()})}
+}
+const EVTS=["deviceorientationabsolute","deviceorientation"];
+function stopSensor(msg){
+  EVTS.forEach(v=>removeEventListener(v,onOrient));listening=false;phone=null;lastEvt=0;
+  $("sensor").textContent="📱 Activar brújula del celular";$("sensor").className="";$("smsg").textContent=msg;turn();
+}
+async function startSensor(){
+  if(listening)return stopSensor("Brújula apagada: el norte queda arriba.");
+  // iOS exige pedir permiso; aunque falle, igual se escucha: si no llegan datos avisa el temporizador
+  try{await DeviceOrientationEvent?.requestPermission?.()}catch(e){}
+  listening=true;lastEvt=0;$("smsg").textContent="Buscando el sensor…";
+  EVTS.forEach(v=>addEventListener(v,onOrient)); // onOrient descarta lecturas sin norte
+  setTimeout(()=>{if(listening&&!lastEvt)stopSensor(SECURE?"No llegan datos de la brújula. Abrilo en Chrome y revisá que los sensores de movimiento estén permitidos para este sitio.":"La brújula está bloqueada o sin datos porque el panel no se abrió desde una dirección https.")},3000);
+}
+
+function sunUI(){
+  const now=Date.now(), d=sunDay(now), p=sunPos(now,loc.lat,loc.lon), r=(a,b)=>`${hm(a)} – ${hm(b)}`;
+  const gold=p.el>=-4&&p.el<=6;
+  $("sun").innerHTML=tile("Amanecer",hm(d.rise))+tile("Atardecer",hm(d.set))+tile("Hora dorada mañana",r(d.amG0,d.amG1))+tile("Hora dorada tarde",r(d.pmG0,d.pmG1))+
+    tile("Hora azul mañana",r(d.dawn,d.amG0))+tile("Hora azul tarde",r(d.pmG1,d.dusk))+
+    tile("Sol ahora: azimut",n(p.az,"°"),card(p.az))+tile("Sol ahora: altura",n(p.el,"°",1),p.el<-0.833?"bajo el horizonte":gold?"¡hora dorada!":"sobre el horizonte")+
+    tile("Mediodía solar",hm(d.noon.t),"altura "+n(d.noon.el,"°"))+tile("Salida / puesta (rumbo)",`${d.rise?n(sunPos(d.rise,loc.lat,loc.lon).az,"°"):"—"} / ${d.set?n(sunPos(d.set,loc.lat,loc.lon).az,"°"):"—"}`);
+  const X=t=>(t-d.s[0].t)/86400000*300, Y=e=>65-e*0.65, pts=d.s.filter((_,i)=>i%15==0).map(x=>X(x.t).toFixed(1)+","+Y(x.el).toFixed(1)).join(" ");
+  const band=(a,b)=>a&&b?`<rect x="${X(a)}" y="0" width="${X(b)-X(a)}" height="130" fill="#fbbf2433"/>`:"";
+  $("arc").innerHTML=`<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24" stop-opacity=".45"/><stop offset=".5" stop-color="#fbbf24" stop-opacity="0"/></linearGradient></defs>${band(d.amG0,d.amG1)}${band(d.pmG0,d.pmG1)}<polygon fill="url(#skyg)" points="0,65 ${pts} 300,65"/><line x1="0" y1="65" x2="300" y2="65" stroke="#ffffff33"/><polyline fill="none" stroke="#fbbf24" stroke-width="2.5" points="${pts}"/><circle cx="${X(now)}" cy="${Y(p.el)}" r="9" fill="#fbbf2455"/><circle cx="${X(now)}" cy="${Y(p.el)}" r="4.5" fill="#fff"/>`;
+}
+function render(){
+  header();compass();sunUI();places();
+  $("kp").innerHTML=tile("Kp actual",n(kpNow,"",1),kpTime?"dato de las "+hm(kpTime):"",kpLvl(kpNow))+tile("Máx. previsto 24 h",n(kpMax,"",1),"",kpLvl(kpMax));
+  if(!wx){$("wind").innerHTML=$("wx").innerHTML=tile("Sin datos","—");$("hours").innerHTML="";return}
+  const d=nowData(), i=d.i, h=wx.hourly, c=(v,a,b)=>v==null?"":v>b?"no":v>a?"warn":"ok";
+  $("wind").innerHTML=tile("Ráfagas",n(d.gust," km/h"),"límite del dron: 38",c(d.gust,24,32))+tile("Viento 10 m",n(d.wind," km/h"),"desde "+(d.dir==null?"s/d":card(d.dir)),c(d.wind,20,30))+
+    tile("Viento 80 m",n(d.wind80," km/h"),"",c(d.wind80,20,30))+tile("Viento 120 m",n(d.wind120," km/h"),"",c(d.wind120,20,30));
+  $("wx").innerHTML=tile("Cielo",sky(d.code,d.cloud))+tile("Nubosidad total",n(d.cloud," %"),`bajas ${n(h.cloud_cover_low[i])} · medias ${n(h.cloud_cover_mid[i])} · altas ${n(h.cloud_cover_high[i])} %`)+
+    tile("Temperatura",n(d.temp," °C"),"sensación "+n(d.feel," °C"))+tile("Humedad",n(d.hum," %"),"rocío "+n(d.dew," °C"))+
+    tile("Lluvia",n(d.rain," mm",1),"probabilidad "+n(d.pop," %"))+tile("Visibilidad",d.vis==null?"s/d":n(d.vis/1000," km",1));
+  let rows="<tr><th></th><th>Hora</th><th>Viento / ráf.</th><th>Lluvia</th><th>Nubes</th><th>°C</th></tr>";
+  for(let k=i;k<Math.min(i+25,h.time.length);k++){const x=hourData(k),l=worst(rate(x).map(y=>y.lvl));
+    rows+=`<tr><td><span class="dot ${l}" title="${l}"></span> ${{ok:"Sí",warn:"Ojo",no:"No"}[l]}</td><td>${hm(x.t)}</td><td>${n(x.wind)} / ${n(x.gust)}</td><td>${n(x.pop,"%")}</td><td>${n(x.cloud,"%")}</td><td>${n(x.temp)}</td></tr>`}
+  $("hours").innerHTML=rows;
+}
+
+/* ---- lugares ---- */
+const PLACES=[
+ {n:"San Ignacio Guazú",lat:-26.8867,lon:-57.0283,i:"Primera reducción jesuítica del Paraguay; museos y casco histórico"},
+ {n:"Santa María de Fe",lat:-26.785,lon:-56.940,i:"Pueblo jesuítico con casco histórico y arte barroco"},
+ {n:"Santa Rosa",lat:-26.87,lon:-56.85,i:"Herencia jesuítica"},
+ {n:"Santiago",lat:-27.15,lon:-56.78,i:"Pueblo de origen jesuítico"},
+ {n:"Villa Florida",lat:-26.40,lon:-57.13,i:"Playas sobre el río Tebicuary"},
+ {n:"San Cosme y Damián",lat:-27.31,lon:-56.33,i:"Reducción jesuítica"},
+ {n:"Aeródromo San Juan Bautista (aprox.)",lat:-26.670,lon:-57.141,i:"Zona aérea: requiere autorización",air:1},
+ {n:"Aeropuerto de Ayolas",lat:-27.3706,lon:-56.8539,i:"Zona aérea: requiere autorización",air:1}
+];
+function km(p){const a=Math.sin((p.lat-loc.lat)*R/2)**2+Math.cos(loc.lat*R)*Math.cos(p.lat*R)*Math.sin((p.lon-loc.lon)*R/2)**2;return 12742*Math.asin(Math.sqrt(a))}
+function bearing(p){const dl=(p.lon-loc.lon)*R;return(Math.atan2(Math.sin(dl)*Math.cos(p.lat*R),Math.cos(loc.lat*R)*Math.sin(p.lat*R)-Math.sin(loc.lat*R)*Math.cos(p.lat*R)*Math.cos(dl))/R+360)%360}
+const map=p=>`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function places(){
+  $("poi").innerHTML=PLACES.map(p=>({...p,d:km(p)})).sort((a,b)=>a.d-b.d).map(p=>`<tr><td>${p.air?"✈️":"📍"} <a href="${map(p)}" target="_blank" rel="noopener">${p.n}</a><br><span class="mut">${p.i}</span></td><td>${p.d<1?"aquí":p.d.toFixed(0)+" km "+card(bearing(p))}</td></tr>`).join("");
+}
+async function osm(){
+  const o=$("osmOut"), a=`(around:20000,${loc.lat},${loc.lon})`; o.textContent="Buscando…";
+  const q=`[out:json][timeout:25];(nwr["aeroway"~"aerodrome|heliport"]${a};nwr["tourism"~"viewpoint|attraction|museum"]${a};nwr["historic"]["name"]${a};);out center 60;`;
+  try{
+    const j=await get("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q),30000);
+    const l=j.elements.map(e=>({n:e.tags?.name||e.tags?.aeroway||"sin nombre",air:!!e.tags?.aeroway,lat:e.lat??e.center?.lat,lon:e.lon??e.center?.lon})).filter(p=>p.lat!=null).map(p=>({...p,d:km(p)})).sort((x,y)=>(y.air-x.air)||x.d-y.d).slice(0,25);
+    o.innerHTML=l.length?"<ul>"+l.map(p=>`<li>${p.air?"✈️":"📍"} <a href="${map(p)}" target="_blank" rel="noopener">${esc(p.n)}</a> · ${p.d.toFixed(1)} km ${card(bearing(p))}</li>`).join("")+"</ul>":"OpenStreetMap no tiene lugares registrados en ese radio. Eso no garantiza que no haya pistas.";
+    l.filter(p=>p.air&&p.d<5).forEach(p=>{if(!PLACES.some(x=>x.n===p.n&&x.lat===p.lat))PLACES.push({n:esc(p.n),lat:p.lat,lon:p.lon,i:"Zona aérea (OpenStreetMap)",air:1})});
+    places();header();
+  }catch(e){o.textContent="No se pudo consultar OpenStreetMap. Probá de nuevo en un rato."}
+}
+
+/* ---- datos ---- */
+async function get(url,ms=15000){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}
+}
+function parseKp(j){ // formato nuevo (objetos) y antiguo (filas)
+  if(Array.isArray(j[0])){const k=j[0].map(x=>x.toLowerCase());j=j.slice(1).map(r=>Object.fromEntries(k.map((x,i)=>[x,r[i]])))}
+  return j.map(o=>({t:Date.parse(String(o.time_tag).replace(" ","T").replace(/Z?$/,"Z")),k:parseFloat(o.Kp??o.kp??o.kp_index),obs:o.observed})).filter(o=>!isNaN(o.t)&&!isNaN(o.k));
+}
+async function load(){
+  const my=++seq; $("status").textContent="Actualizando…"; $("place").textContent=`${loc.name} (${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)})`;
+  const v="temperature_2m,dew_point_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=${v},relative_humidity_2m,apparent_temperature&hourly=${v},precipitation_probability,visibility,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_80m,wind_speed_120m,wind_direction_120m&forecast_days=3&timezone=auto&timeformat=unixtime`;
+  const base="https://services.swpc.noaa.gov/products/";
+  const [w,o,f]=await Promise.allSettled([get(url),get(base+"noaa-planetary-k-index.json"),get(base+"noaa-planetary-k-index-forecast.json")]);
+  if(my!==seq)return;
+  if(w.status==="fulfilled"){wx=w.value;wx.at=Date.now();off=wx.utc_offset_seconds}else wx=null;
+  kpNow=kpMax=null;kpTime=0;
+  const now=Date.now();
+  try{const l=parseKp(o.value).pop(); if(now-l.t<12*3600000){kpNow=l.k;kpTime=l.t}}catch(e){}
+  try{const l=parseKp(f.value).filter(x=>x.t>now-3*3600000&&x.t<now+86400000);if(l.length)kpMax=Math.max(...l.map(x=>x.k))}catch(e){}
+  $("status").textContent=wx?"Actualizado a las "+hm(now)+" (hora del lugar).":"No se pudo obtener el clima. Revisá la conexión.";
+  render();
+}
+function go(lat,lon,name){loc={lat,lon,name};store.set(loc);wx=null;$("osmOut").textContent="";load()}
+function gps(){
+  $("status").textContent="Buscando GPS…";
+  if(!navigator.geolocation){$("status").textContent="Este navegador no da GPS: escribí las coordenadas.";return}
+  navigator.geolocation.getCurrentPosition(p=>go(p.coords.latitude,p.coords.longitude,"Mi ubicación"),
+    e=>{$("status").textContent=(!SECURE?"El GPS está bloqueado porque el panel no se abrió desde una dirección https. ":
+      e.code===1?"Permiso de ubicación denegado: habilitalo en los permisos del sitio en Chrome. ":
+      e.code===2?"El celular no pudo obtener la posición: activá la ubicación. ":"El GPS tardó demasiado: probá al aire libre. ")+"Mientras, podés pegar las coordenadas."},{enableHighAccuracy:true,timeout:12000});
+}
+$("gps").onclick=gps;$("reload").onclick=load;$("osm").onclick=osm;$("hdg").oninput=compass;$("sensor").onclick=startSensor;
+const fit=()=>{if(!$("head").classList.contains("mini"))document.body.style.setProperty("--hh",$("head").offsetHeight+"px")};
+new ResizeObserver(fit).observe($("head"));
+addEventListener("scroll",()=>$("head").classList.toggle("mini",scrollY>60),{passive:true});
+$("lock").onclick=()=>{if(phone==null){$("smsg").textContent="Primero activá la brújula del celular.";return}$("hdg").value=Math.round(phone)%360;compass()};
+$("chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;target=b.dataset.t;[...$("chips").children].forEach(x=>x.classList.toggle("on",x===b));turn()};
+$("setc").onclick=()=>{const m=$("coords").value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if(!m||Math.abs(+m[1])>90||Math.abs(+m[2])>180){$("status").textContent="Formato: -26.8867, -57.0283";return}go(+m[1],+m[2],"Punto elegido")};
+if(!SECURE)$("diag").textContent=`⚠️ Abierto como "${location.protocol}//": el GPS y la brújula pueden no funcionar. Publicalo en una dirección https.`;
+const saved=store.get(); if(saved&&isFinite(saved.lat)&&isFinite(saved.lon))loc=saved;
+render();$("verdict").textContent="Cargando datos…";$("reasons").textContent="Esperando el pronóstico.";load().then(()=>{if(wx&&nowData().dir!=null){$("hdg").value=Math.round(nowData().dir)%360;compass()}});
+setInterval(()=>{if(wx)render()},60000);setInterval(load,10*60000);
+</script>
+</body>
+</html>
